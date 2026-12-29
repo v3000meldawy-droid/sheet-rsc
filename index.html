@@ -165,11 +165,11 @@ m.style.display='flex';document.getElementById('go').onclick=()=>{const k=docume
 function doImport(list,k){const day=S.days[k]||{items:[],files:0};const isNew=!S.days[k];
 const seen=new Map();for(const r of list)if(!seen.has(r.no))seen.set(r.no,r);
 const touched=x=>x.dc||x.rs;
-const old=new Map(day.items.filter(x=>!x.dc).map(x=>[x.no,x]));
+const old=new Map(day.items.filter(x=>!x.dc&&!x.man).map(x=>[x.no,x]));
 const cnt=new Map();for(const x of day.items)cnt.set(x.no,(cnt.get(x.no)||0)+1);
 const toAdd=[],toUpd=[],toDel=[];
 for(const [no,r] of seen){const o=old.get(no);if(o){if(['ty','co','st','pd','inq','rv'].some(f=>r[f]!==undefined&&(o[f]??'')!==(r[f]??'')))toUpd.push([o,r])}else if((cnt.get(no)||0)<2){toAdd.push(r)}}
-for(const o of day.items)if(!seen.has(o.no)&&!touched(o))toDel.push(o);
+for(const o of day.items)if(!seen.has(o.no)&&!touched(o)&&!o.man)toDel.push(o);
 if(!isNew&&toDel.length&&!confirm(`المزامنة هتشيل ${toDel.length} طلب من ${fmtDay(k)} لأنهم مش في الشيت الجديد وماخدوش قرار. تكمل؟`))return;
 if(!seen.size&&!isNew&&!confirm('الشيت مفيهوش طلبات. تكمل؟'))return;
 const kept=day.items.length-toDel.length-0;
@@ -180,7 +180,7 @@ day.files++;S.days[k]=day;save();cur=k;flt=newF();render();
 const decidedNos=new Set(day.items.filter(x=>x.dc).map(x=>x.no));const reAdds=toAdd.filter(r=>decidedNos.has(r.no)).length;
 toast(`${fmtDay(k)}: اتضاف ${toAdd.length}${reAdds?` (منهم ${reAdds} رجع بعد قرار)`:''} · اتحدث ${toUpd.length} · اتشال ${toDel.length}`)}
 /* ---------- history lookup ---------- */
-function prevOf(no,k){const out=[];for(const d of Object.keys(S.days).sort()){if(d>=k)break;const it=S.days[d].items.find(x=>x.no===no);if(it)out.push([d,it])}return out}
+function prevOf(no,k){const out=[];if(!no)return out;for(const d of Object.keys(S.days).sort()){if(d>=k)break;const it=S.days[d].items.find(x=>x.no===no);if(it)out.push([d,it])}return out}
 /* ---------- render ---------- */
 function render(){const tw0=document.querySelector('.tw'),sd0=document.querySelector('.side'),keep={tw:tw0?[tw0.scrollTop,tw0.scrollLeft]:null,sd:sd0?sd0.scrollTop:0,wy:window.scrollY,wx:window.scrollX,day:cur};render0();const tw1=document.querySelector('.tw'),sd1=document.querySelector('.side');if(keep.day===cur){if(tw1&&keep.tw){tw1.scrollTop=keep.tw[0];tw1.scrollLeft=keep.tw[1]}window.scrollTo(keep.wx,keep.wy)}if(sd1)sd1.scrollTop=keep.sd}
 function render0(){const ks=Object.keys(S.days).sort().reverse();if(!cur||!S.days[cur])cur=ks[0]||null;
@@ -201,7 +201,7 @@ const opt=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).j
 const ti=k=>`<input class="cfi" data-k="${k}" placeholder="فلتر..." value="${esc(C[k]||'')}">`;
 const si=k=>{const vs=[...new Set(items.map(x=>x[k]||''))].filter(Boolean).sort();return`<select onchange="setC('${k}',this.value)"><option value="">الكل</option>${items.some(x=>!x[k])?`<option value="__empty" ${C[k]==='__empty'?'selected':''}>(فاضي)</option>`:''}${vs.map(v=>`<option ${C[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`};
 M.innerHTML=`<div class="cnt"><span>الكل <b>${items.length}</b></span><span style="color:#2e7d32">مقبول <b>${na}</b></span><span style="color:#c62828">مرفوض <b>${nr}</b></span><span>الإجمالي <b>${na+nr}</b></span><span>لسه <b>${nn}</b></span><span>ظاهر <b>${list.length}</b></span>
-<button onclick="endDay()" style="margin-right:auto">🏁 إنهاء اليوم</button>${localStorage.getItem(UK)?'<button class="sec" onclick="undoEnd()">↩ تراجع عن إنهاء اليوم</button>':''}<button class="red" onclick="delDay()">🗑 مسح اليوم</button></div>
+<button onclick="addRow()" style="margin-right:auto">➕ إضافة خانة</button><button onclick="endDay()">🏁 إنهاء اليوم</button>${localStorage.getItem(UK)?'<button class="sec" onclick="undoEnd()">↩ تراجع عن إنهاء اليوم</button>':''}<button class="red" onclick="delDay()">🗑 مسح اليوم</button></div>
 <div class="bar"><input id="q" placeholder="🔍 بحث برقم الطلب أو الشركة..." value="${esc(flt.q)}" style="flex:1;min-width:160px">
 <select onchange="flt.st=this.value;render()"><option value="">كل حالات المراجعة</option>${opt(u('st'),flt.st)}</select>
 <select onchange="flt.co=this.value;render()"><option value="">كل الشركات</option>${opt(u('co'),flt.co)}</select>
@@ -215,20 +215,28 @@ const qi=document.getElementById('q');qi.oninput=()=>{flt.q=qi.value;const p=qi.
 function setC(k,v){flt.c[k]=v;render()}
 function row(x,i){const idx=S.days[cur].items.indexOf(x);const pv=prevOf(x.no,cur);
 const sd=S.days[cur].items.slice(0,i).filter(y=>y.no===x.no);
-const parts=[];if(sd.length)parts.push('نسخة قبل كده في نفس اليوم');if(pv.length)parts.push('اتقدم قبل كده: '+pv.map(([d,it])=>fmtDay(d)+(it.dc==='acc'?' (مقبول)':it.dc==='rej'?' (مرفوض'+(it.rs?': '+esc(it.rs):'')+')':'')).join('، '));
+const parts=[];if(x.no&&sd.length)parts.push('نسخة قبل كده في نفس اليوم');if(pv.length)parts.push('اتقدم قبل كده: '+pv.map(([d,it])=>fmtDay(d)+(it.dc==='acc'?' (مقبول)':it.dc==='rej'?' (مرفوض'+(it.rs?': '+esc(it.rs):'')+')':'')).join('، '));
 const note=parts.length?`<span class="dup">${parts.join(' · ')}</span>`:'';
+if(x.man){const f=(k,l)=>`<input type="text" value="${esc(x[k])}" placeholder="${l}" aria-label="${l}" oninput="setF(${idx},'${k}',this.value)">`;
+return`<tr class="${x.dc}" data-i="${idx}"><td>${i+1} <button class="red" title="مسح الخانة" aria-label="مسح الخانة" onclick="delRow(${idx})">✕</button></td><td style="min-width:230px">${f('no','رقم الطلب')}${note}</td>
+<td><div class="dec"><button class="acc ${x.dc==='acc'?'on':''}" onclick="setDc(${idx},'acc')">قبول</button><button class="rej ${x.dc==='rej'?'on':''}" onclick="setDc(${idx},'rej')">رفض</button></div></td>
+<td style="min-width:220px">${f('rs','سبب الرفض')}</td><td style="min-width:150px">${f('rv','اسم المراجع')}</td><td style="min-width:110px">${f('co','الشركة')}</td><td style="min-width:130px">${f('ty','النوع بعد الرفع')}</td><td style="min-width:130px">${f('st','حالة المراجعة')}</td><td style="min-width:130px">${f('inq','الاستعلام')}</td><td style="min-width:120px">${f('pd','تاريخ دفع الطلب')}</td></tr>`}
 return`<tr class="${x.dc}"><td>${i+1}</td><td class="no">${esc(x.no)}${note}</td>
 <td><div class="dec"><button class="acc ${x.dc==='acc'?'on':''}" onclick="setDc(${idx},'acc')">قبول</button><button class="rej ${x.dc==='rej'?'on':''}" onclick="setDc(${idx},'rej')">رفض</button></div></td>
 <td style="min-width:220px"><input type="text" value="${esc(x.rs)}" placeholder="اكتب السبب" aria-label="سبب الرفض" oninput="setRs(${idx},this.value)"></td>
 <td class="rv">${esc(x.rv)}</td>
 <td>${esc(x.co)}</td><td>${esc(x.ty)}</td><td>${esc(x.st)}</td><td>${esc(x.inq)}</td><td style="white-space:nowrap;direction:ltr;text-align:right">${esc(x.pd)}</td></tr>`}
 function setDc(i,v){const x=S.days[cur].items[i];x.dc=x.dc===v?'':v;save();render()}
+function addRow(){const items=S.days[cur].items;items.push({no:'',ty:'',co:'',st:'',pd:'',inq:'',rv:'',rs:'',dc:'',man:true});flt=newF();save();render();
+const t=document.querySelector('tr[data-i="'+(items.length-1)+'"]');if(t){t.scrollIntoView({block:'center'});t.querySelector('input').focus({preventScroll:true})}}
+function setF(i,k,v){S.days[cur].items[i][k]=v;save()}
+function delRow(i){if(!confirm('تمسح الخانة دي؟'))return;S.days[cur].items.splice(i,1);save();render()}
 function setRs(i,v){S.days[cur].items[i].rs=v;save()}
 const UK='requests_v2_undo';
-function endDay(){if(!cur||!S.days[cur])return;const it=S.days[cur].items,rm=it.filter(x=>!x.dc&&!x.rs),keep=it.length-rm.length;if(!rm.length){toast('مفيش طلبات من غير قرار في اليوم ده');return}
+function endDay(){if(!cur||!S.days[cur])return;const it=S.days[cur].items,rm=it.filter(x=>!x.dc&&!x.rs&&!x.man),keep=it.length-rm.length;if(!rm.length){toast('مفيش طلبات من غير قرار في اليوم ده');return}
 if(!confirm('إنهاء يوم '+fmtDay(cur)+':\n'+rm.length+' طلب من غير قبول أو رفض ولا سبب مكتوب هيتشالوا.\n'+keep+' طلب (مقبول/مرفوض/مكتوب له سبب) هيفضلوا.\nتكمل؟ (تقدر تتراجع بعدها)'))return;
 try{localStorage.setItem(UK,JSON.stringify({day:cur,items:rm,at:Date.now()}))}catch(e){}
-S.days[cur].items=it.filter(x=>x.dc||x.rs);save();toast('اتشال '+rm.length+' طلب من يوم '+fmtDay(cur)+' · فضل '+keep+'. ممكن تدوس "تراجع عن إنهاء اليوم"');render()}
+S.days[cur].items=it.filter(x=>x.dc||x.rs||x.man);save();toast('اتشال '+rm.length+' طلب من يوم '+fmtDay(cur)+' · فضل '+keep+'. ممكن تدوس "تراجع عن إنهاء اليوم"');render()}
 function undoEnd(){let u;try{u=JSON.parse(localStorage.getItem(UK))}catch(e){}if(!u)return;if(!S.days[u.day])S.days[u.day]={items:[],files:0};const have=new Set(S.days[u.day].items.map(x=>x.no));let n=0;for(const x of u.items)if(!have.has(x.no)){S.days[u.day].items.push(x);n++}localStorage.removeItem(UK);save();cur=u.day;toast('اترجع '+n+' طلب ليوم '+fmtDay(u.day));render()}
 function delDay(){if(confirm('تمسح كل طلبات يوم '+fmtDay(cur)+'؟ مفيش رجوع.')){delete S.days[cur];cur=null;save();render()}}
 /* ---------- export ---------- */
@@ -263,7 +271,7 @@ document.getElementById('b').onchange=e=>{const f=e.target.files[0];e.target.val
 let repFrom=null,repTo=null;
 function repData(){const ks=Object.keys(S.days).sort().filter(k=>k>=repFrom&&k<=repTo);
 const cos={},byType={},detail=[],multi={};
-for(const k of ks)for(const x of S.days[k].items){const co=x.co||'(فاضي)';
+for(const k of ks)for(const x of S.days[k].items){if(!x.no)continue;const co=x.co||'(فاضي)';
 const c=cos[co]||(cos[co]={nums:new Set(),acc:new Set(),rej:new Set(),multi:0});
 c.nums.add(x.no);
 if(x.dc==='acc')c.acc.add(x.no);
