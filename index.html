@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طلبات الشغل اليومية</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f3f5f8;color:#1b2430;font-size:14px}
+header{background:#1f3a5f;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}
+button,select,input{font-family:inherit;font-size:14px}
+button{border:0;border-radius:6px;padding:7px 12px;cursor:pointer;background:#2e7d32;color:#fff}
+button.sec{background:#e3e8ef;color:#1b2430}button.red{background:#c62828}button.blue{background:#1565c0}
+header button{background:#fff;color:#1f3a5f}
+.wrap{display:flex;gap:12px;padding:12px;align-items:flex-start}
+.side{width:190px;flex:none;background:#fff;border-radius:8px;padding:8px;max-height:85vh;overflow:auto}
+.day{padding:8px;border-radius:6px;cursor:pointer;border:1px solid transparent;margin-bottom:4px}
+.day:hover{background:#eef2f7}.day.on{background:#dbe8fb;border-color:#1565c0}
+.day small{display:block;color:#5b6675}
+.main{flex:1;min-width:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;padding:8px;border-radius:8px;margin-bottom:8px}
+.bar input,.bar select{padding:6px;border:1px solid #c5ccd6;border-radius:6px}
+.cnt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.cnt span{background:#fff;border-radius:8px;padding:6px 12px;border:1px solid #d8dee7}
+.cnt b{font-size:16px}
+.tw{background:#fff;border-radius:8px;overflow:auto;max-height:72vh}
+table{border-collapse:collapse;width:100%}
+th{background:#ffeb3b;position:sticky;top:0;padding:8px;border:1px solid #c9c27a;white-space:nowrap;z-index:1}
+td{padding:5px 8px;border:1px solid #e1e5ea;vertical-align:middle}
+tr:nth-child(even) td{background:#fafbfc}
+td.no{direction:ltr;text-align:right;font-family:monospace;white-space:nowrap}
+.dup{direction:rtl;text-align:right;font-family:Tahoma;font-size:11px;color:#b26a00;display:block}
+.pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:13px}
+td select,td input[type=text]{width:100%;padding:4px;border:1px solid #c5ccd6;border-radius:5px}
+.dec{display:flex;gap:4px}
+.dec button{padding:4px 9px;background:#e3e8ef;color:#333}
+.dec button.acc.on{background:#2e7d32;color:#fff}.dec button.rej.on{background:#c62828;color:#fff}
+.empty{padding:40px;text-align:center;color:#5b6675}
+.drop{border:2px dashed #1565c0;border-radius:10px;padding:30px;text-align:center;background:#fff;margin-bottom:10px}
+.toast{position:fixed;bottom:16px;left:16px;background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:9}
+.modal{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:8}
+.modal>div{background:#fff;border-radius:10px;padding:16px;max-width:420px;width:92%}
+@media(max-width:700px){.wrap{flex-direction:column}.side{width:100%;max-height:none;display:flex;gap:4px;overflow:auto}.day{flex:none}}
+.cf th{background:#f3f4f6;padding:3px;position:sticky;top:30px}.cf input,.cf select{width:100%;min-width:70px;font-size:12px;padding:3px}body.dragging::after{content:"اسحب الشيت هنا وسيبه";position:fixed;inset:0;background:rgba(11,31,51,.82);color:#fff;font-size:32px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:99999;border:7px dashed #ffd54f;pointer-events:none}
+@import url('https://fonts.googleapis.com/css2?family=Changa:wght@400;600;800&display=swap');
+:root{--txt:#dbeafe;--cy:#5ef2ff;--vi:#8b6cff;--gold:#e8c46a;--glass:rgba(10,16,40,.82)}
+html{color-scheme:dark}body{font-family:Changa,Tahoma,sans-serif;color:var(--txt);background:#02030b;min-height:100vh}
+#bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+header,.wrap{position:relative;z-index:1}header{background:none;padding:18px 16px 70px}
+header h1{font-size:34px;font-weight:800;background:linear-gradient(100deg,var(--gold),#7a5a1e 20%,#ffe9a8 35%,var(--cy) 60%,var(--vi));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px #5ef2ff66);animation:shine 6s linear infinite}
+.side,.bar,.tw,.drop,.modal>div,.cnt span,button{border:1.5px solid transparent;background:linear-gradient(var(--glass),var(--glass)) padding-box,linear-gradient(110deg,#5ef2ff,#1b2a5e 22%,#e8c46a 45%,#1b2a5e 68%,#8b6cff 85%,#5ef2ff) border-box;background-size:100% 100%,250% 100%;animation:shine 7s linear infinite;box-shadow:0 0 18px #5ef2ff26,0 14px 40px #000a}
+.side,.bar,.tw,.drop,.modal>div{border-radius:16px;backdrop-filter:blur(8px)}.cnt span{border-radius:30px}
+@keyframes shine{to{background-position:0 0,-250% 0}}header h1{background-position:0 0}
+button{--glass:#0e1838;font-family:inherit;font-weight:600;color:var(--txt);border-radius:10px;transition:transform .15s,filter .15s}
+button:hover{--glass:#1a2b63;filter:brightness(1.25);transform:translateY(-2px)}
+button:focus-visible{outline:2px solid var(--cy)}
+header button,button.sec,button.blue{color:var(--txt)}button.red,.dec button.rej.on{--glass:#6e1220}button,.dec .acc.on{color:var(--txt)}.dec button.acc.on{--glass:#075e52}
+.dec button{color:var(--txt)}
+.day:hover{background:#5ef2ff1a}.day.on{background:#8b6cff3d;border-color:var(--gold)}.day small,.drop p,.empty,.bar span{color:#93a7d1}
+.cnt span b{color:var(--cy)}
+th{background:#111d46;color:var(--gold);border-color:#2a3a72}td{border-color:#1f2c5a;background:transparent}
+tr:nth-child(even) td{background:#8b6cff12}tr:hover td{background:#5ef2ff17}tr.acc td{background:#12c9a333!important}tr.rej td{background:#e0334a33!important}
+input,select,td input[type=text],.bar input,.bar select{font-family:inherit;background:#060c24!important;color:var(--txt)!important;border:1px solid #33508f;border-radius:8px;padding:6px}
+input:focus,select:focus{outline:none;border-color:var(--cy);box-shadow:0 0 0 2px #5ef2ff55,0 0 16px #5ef2ff66}
+td.rv{font-weight:600;color:var(--cy);white-space:nowrap}.dup{color:var(--gold)}
+.toast{background:#0e1838;border:1px solid var(--cy)}.modal{background:#000b}
+h3{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+button{background:linear-gradient(var(--glass),var(--glass)) padding-box,linear-gradient(110deg,#5ef2ff,#1b2a5e 22%,#e8c46a 45%,#1b2a5e 68%,#8b6cff 85%,#5ef2ff) border-box!important;background-size:100% 100%,250% 100%!important;color:var(--txt)!important;border:1.5px solid transparent!important}
+[style*="2e7d32"]{color:#4df0b0!important}[style*="c62828"]{color:#ff7a85!important}
+</style></head><body>
+<header><h1>طلبات الشغل اليومية</h1>
+<button onclick="document.getElementById('f').click()">⬆ رفع شيت إكسيل (أو اسحبه هنا)</button>
+<button onclick="exportXlsx()">⬇ تصدير اليوم (إكسيل)</button>
+<button onclick="exportAll()">⬇ تصدير كل الأيام</button>
+<button onclick="reportUI()">📊 تقارير</button>
+<button onclick="backup()">💾 نسخة احتياطية</button>
+<button onclick="document.getElementById('b').click()">📂 استرجاع</button>
+<input type="file" id="f" accept=".xlsx" hidden><input type="file" id="b" accept=".json" hidden></header>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="wrap"><div class="side" id="days"></div><div class="main" id="main"></div></div>
+<div class="modal" id="modal"><div id="mbody"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='requests_v2';
+function newF(){return{q:'',st:'',co:'',ty:'',dc:'',iq:'',c:{}}}
+let S=load(),cur=null,flt=newF();
+function initData(){if(!S.days)S.days={};
+let m=false;for(const k in S.days)for(const it of S.days[k].items)if(it.rt){it.rs=it.rs?it.rt+' - '+it.rs:it.rt;it.rt='';m=true}
+if(m||S.types){try{if(!localStorage.getItem(KEY+'_v10'))localStorage.setItem(KEY+'_v10',localStorage.getItem(KEY))}catch(e){}delete S.types;save()}}
+initData();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{days:{}}}catch(e){return{days:{}}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display="none",9000)}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+/* ---------- tolerant header match + Cairo dates ---------- */
+function normH(s){return String(s??'')
+.replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/g,'')
+.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,'')
+.replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627')
+.replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647')
+.replace(/\s+/g,' ').trim()}
+const CFMT=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'});
+function cairoDate(v){const s=String(v??'').trim();if(!s)return'';
+const m=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/);
+if(m){const d0=m[1]+'-'+m[2]+'-'+m[3];
+if(m[4]===undefined||!m[7])return d0;
+const d=new Date(m[1]+'-'+m[2]+'-'+m[3]+'T'+m[4]+':'+m[5]+':'+(m[6]||'00')+m[7]);
+if(!isNaN(d.getTime())){const p=CFMT.formatToParts(d),g=t=>p.find(x=>x.type===t).value;return g('year')+'-'+g('month')+'-'+g('day')}}
+const d2=new Date(s);
+if(!isNaN(d2.getTime())){const p=CFMT.formatToParts(d2),g=t=>p.find(x=>x.type===t).value;return g('year')+'-'+g('month')+'-'+g('day')}
+return s}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtDay(k){const[y,m,d]=k.split('-');return d+'-'+m+'-'+y}
+/* ---------- xlsx reader ---------- */
+async function inflate(u8){const ds=new DecompressionStream('deflate-raw');const w=ds.writable.getWriter();w.write(u8);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+async function unzip(buf){const dv=new DataView(buf),u8=new Uint8Array(buf);let e=u8.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('not zip');
+const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};const td=new TextDecoder();
+for(let i=0;i<n;i++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);const name=td.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+el+cl;
+const ln=dv.getUint16(lo+26,true),le=dv.getUint16(lo+28,true),ds=lo+30+ln+le;const raw=u8.subarray(ds,ds+csz);
+files[name]={meth,raw}}
+return{files,async text(name){const f=files[name];if(!f)return null;const d=f.meth===0?f.raw:await inflate(f.raw);return td.decode(d)}}}
+function colIdx(ref){let n=0;for(const c of ref.replace(/[0-9]/g,''))n=n*26+c.charCodeAt(0)-64;return n-1}
+async function readXlsx(buf){const z=await unzip(buf);const P=new DOMParser();
+let ss=[];const sst=await z.text('xl/sharedStrings.xml');
+if(sst){const d=P.parseFromString(sst,'text/xml');ss=[...d.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''))}
+let target='xl/worksheets/sheet1.xml';
+try{const wb=P.parseFromString(await z.text('xl/workbook.xml'),'text/xml');const rel=P.parseFromString(await z.text('xl/_rels/workbook.xml.rels'),'text/xml');
+const sh=wb.getElementsByTagName('sheet')[0];const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+for(const r of rel.getElementsByTagName('Relationship'))if(r.getAttribute('Id')===rid){let t=r.getAttribute('Target');target=t.startsWith('/')?t.slice(1):'xl/'+t}}catch(e){}
+const x=await z.text(target);if(!x)throw Error('no sheet');
+const d=P.parseFromString(x,'text/xml');const rows=[];
+for(const r of d.getElementsByTagName('row')){const a=[];for(const c of r.getElementsByTagName('c')){const i=colIdx(c.getAttribute('r'));const t=c.getAttribute('t');let v='';
+if(t==='s'){const ve=c.getElementsByTagName('v')[0];v=ve?ss[+ve.textContent]:''}
+else if(t==='inlineStr'){v=[...c.getElementsByTagName('t')].map(t=>t.textContent).join('')}
+else{const ve=c.getElementsByTagName('v')[0];v=ve?ve.textContent:''}
+a[i]=v}rows.push(a)}return rows}
+/* ---------- upload ---------- */
+const NEED={no:['رقم الطلب'],ty:['النوع بعد الرفع'],co:['الشركة','الشركه'],st:['حالة المراجعة','حاله المراجعة','حالة المراجعه'],pd:['تاريخ دفع الطلب'],inq:['الاستعلام'],rv:['REV','Rev','rev']};
+async function handleXlsx(f){if(!f)return;
+try{const rows=await readXlsx(await f.arrayBuffer());if(!rows.length)throw Error('empty');
+const head=(rows[0]||[]).map(h=>String(h||'').trim());const nhead=head.map(normH);const ix={};const miss=[];
+for(const k in NEED){ix[k]=nhead.findIndex(h=>NEED[k].some(n=>normH(n)===h));if(ix[k]<0&&k!=='inq'&&k!=='rv')miss.push(NEED[k][0])}
+if(miss.length){toast('الأعمدة دي مش لاقيها في الشيت: '+miss.join('، '));return}
+const hasInq=ix.inq>=0;const list=[];for(let i=1;i<rows.length;i++){const r=rows[i];if(!r)continue;const no=String(r[ix.no]||'').trim();if(!no)continue;
+const it={no,ty:String(r[ix.ty]||'').trim(),co:String(r[ix.co]||'').trim(),st:String(r[ix.st]||'').trim(),pd:cairoDate(r[ix.pd])};
+if(ix.rv>=0)it.rv=String(r[ix.rv]||'').trim();
+if(hasInq)it.inq=String(r[ix.inq]||'').trim();list.push(it)}
+askDay(list,f.name)}catch(err){console.error(err);toast('مقدرتش أقرا الملف. لازم يكون إكسيل .xlsx')}}
+document.getElementById('f').onchange=e=>{const f=e.target.files[0];e.target.value='';handleXlsx(f)};
+/* drag & drop */
+(function(){let n=0;
+addEventListener('dragenter',e=>{if(!e.dataTransfer||!Array.from(e.dataTransfer.types||[]).includes('Files'))return;e.preventDefault();n++;document.body.classList.add('dragging')});
+addEventListener('dragover',e=>{if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files')){e.preventDefault();e.dataTransfer.dropEffect='copy'}});
+addEventListener('dragleave',e=>{if(e.relatedTarget)return;n=0;document.body.classList.remove('dragging')});
+addEventListener('drop',e=>{if(!e.dataTransfer)return;e.preventDefault();n=0;document.body.classList.remove('dragging');
+const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;
+if(!/\.xlsx$/i.test(f.name)){toast('الملف لازم يكون إكسيل .xlsx');return}
+handleXlsx(f)});
+})();
+function askDay(list,fname){const m=document.getElementById('modal');
+document.getElementById('mbody').innerHTML=`<h3 style="margin-top:0">رفع ${list.length} طلب</h3><p>الملف: ${esc(fname)}</p><label>اليوم اللي هيتسجل فيه:<br><input type="date" id="dd" value="${today()}" style="padding:6px;margin-top:4px"></label>
+<p style="color:#5b6675;font-size:13px">لو اليوم ده فيه طلبات قبل كده: الجديد بيتضاف، اللي ماخدش قرار بيتحدث، واللي اختفى من الشيت وماخدش قرار ومكتبتش عليه حاجة بيتشال. واللي ليه قبول أو رفض بيتضاف كصف جديد مرة واحدة بس في اليوم، وقراره القديم بيفضل زي ما هو.</p>
+<button id="go">تأكيد</button> <button class="sec" onclick="document.getElementById('modal').style.display='none'">إلغاء</button>`;
+m.style.display='flex';document.getElementById('go').onclick=()=>{const k=document.getElementById('dd').value||today();m.style.display='none';doImport(list,k)}}
+function doImport(list,k){const day=S.days[k]||{items:[],files:0};const isNew=!S.days[k];
+const seen=new Map();for(const r of list)if(!seen.has(r.no))seen.set(r.no,r);
+const touched=x=>x.dc||x.rs;
+const old=new Map(day.items.filter(x=>!x.dc).map(x=>[x.no,x]));
+const cnt=new Map();for(const x of day.items)cnt.set(x.no,(cnt.get(x.no)||0)+1);
+const toAdd=[],toUpd=[],toDel=[];
+for(const [no,r] of seen){const o=old.get(no);if(o){if(['ty','co','st','pd','inq','rv'].some(f=>r[f]!==undefined&&(o[f]??'')!==(r[f]??'')))toUpd.push([o,r])}else if((cnt.get(no)||0)<2){toAdd.push(r)}}
+for(const o of day.items)if(!seen.has(o.no)&&!touched(o))toDel.push(o);
+if(!isNew&&toDel.length&&!confirm(`المزامنة هتشيل ${toDel.length} طلب من ${fmtDay(k)} لأنهم مش في الشيت الجديد وماخدوش قرار. تكمل؟`))return;
+if(!seen.size&&!isNew&&!confirm('الشيت مفيهوش طلبات. تكمل؟'))return;
+const kept=day.items.length-toDel.length-0;
+for(const [o,r] of toUpd)for(const f of ['ty','co','st','pd','inq','rv'])if(r[f]!==undefined)o[f]=r[f];
+const delSet=new Set(toDel);day.items=day.items.filter(x=>!delSet.has(x));
+for(const r of toAdd)day.items.push({rv:'',...r,dc:'',rs:''});
+day.files++;S.days[k]=day;save();cur=k;flt=newF();render();
+const decidedNos=new Set(day.items.filter(x=>x.dc).map(x=>x.no));const reAdds=toAdd.filter(r=>decidedNos.has(r.no)).length;
+toast(`${fmtDay(k)}: اتضاف ${toAdd.length}${reAdds?` (منهم ${reAdds} رجع بعد قرار)`:''} · اتحدث ${toUpd.length} · اتشال ${toDel.length}`)}
+/* ---------- history lookup ---------- */
+function prevOf(no,k){const out=[];for(const d of Object.keys(S.days).sort()){if(d>=k)break;const it=S.days[d].items.find(x=>x.no===no);if(it)out.push([d,it])}return out}
+/* ---------- render ---------- */
+function render(){const tw0=document.querySelector('.tw'),sd0=document.querySelector('.side'),keep={tw:tw0?[tw0.scrollTop,tw0.scrollLeft]:null,sd:sd0?sd0.scrollTop:0,wy:window.scrollY,wx:window.scrollX,day:cur};render0();const tw1=document.querySelector('.tw'),sd1=document.querySelector('.side');if(keep.day===cur){if(tw1&&keep.tw){tw1.scrollTop=keep.tw[0];tw1.scrollLeft=keep.tw[1]}window.scrollTo(keep.wx,keep.wy)}if(sd1)sd1.scrollTop=keep.sd}
+function render0(){const ks=Object.keys(S.days).sort().reverse();if(!cur||!S.days[cur])cur=ks[0]||null;
+document.getElementById('days').innerHTML=ks.length?ks.map(k=>{const it=S.days[k].items;const done=it.filter(x=>x.dc).length;return`<div class="day ${k===cur?'on':''}" onclick="cur='${k}';flt=newF();render()"><b>${fmtDay(k)}</b><small>${it.length} طلب، تم ${done}</small></div>`}).join(''):'<div class="empty">لسه مفيش أيام</div>';
+const M=document.getElementById('main');
+if(!cur){M.innerHTML='<div class="drop"><h2>ارفع شيت الإكسيل بتاع النهاردة</h2><p>البرنامج بيقرا كل الطلبات مرة واحدة ويسجلها في يومها.</p><button onclick="document.getElementById(\'f\').click()">⬆ اختار الملف</button></div>';return}
+const items=S.days[cur].items;const u=k=>[...new Set(items.map(x=>x[k]))].filter(Boolean).sort();
+const q=flt.q.trim().toLowerCase();
+const dcOk=x=>!flt.dc||(flt.dc==='none'?!x.dc:flt.dc==='acc'?x.dc==='acc':flt.dc==='rej'?x.dc==='rej':true);
+const C=flt.c||(flt.c={});
+const colOk=x=>{for(const k in C){const v=C[k];if(!v)continue;
+if(k==='dc'){const d=x.dc||'none';if(d!==v)continue;return false}
+if(['co','ty','st'].includes(k)){const a=x[k]||'';if(v==='__empty'?a!=='':a!==v)return false;continue}
+if(!String(x[k]||'').toLowerCase().includes(v.trim().toLowerCase()))return false}return true};
+const list=items.filter(x=>(!q||(x.no+' '+x.co+' '+x.ty+' '+x.st+' '+(x.rs||'')+' '+(x.rv||'')).toLowerCase().includes(q))&&(!flt.st||x.st===flt.st)&&(!flt.co||x.co===flt.co)&&(!flt.ty||x.ty===flt.ty)&&(!flt.iq||x.inq===flt.iq)&&dcOk(x)&&colOk(x));
+const na=items.filter(x=>x.dc==='acc').length,nr=items.filter(x=>x.dc==='rej').length,nn=items.length-na-nr;
+const opt=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+const ti=k=>`<input class="cfi" data-k="${k}" placeholder="فلتر..." value="${esc(C[k]||'')}">`;
+const si=k=>{const vs=[...new Set(items.map(x=>x[k]||''))].filter(Boolean).sort();return`<select onchange="setC('${k}',this.value)"><option value="">الكل</option>${items.some(x=>!x[k])?`<option value="__empty" ${C[k]==='__empty'?'selected':''}>(فاضي)</option>`:''}${vs.map(v=>`<option ${C[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`};
+M.innerHTML=`<div class="cnt"><span>الكل <b>${items.length}</b></span><span style="color:#2e7d32">مقبول <b>${na}</b></span><span style="color:#c62828">مرفوض <b>${nr}</b></span><span>الإجمالي <b>${na+nr}</b></span><span>لسه <b>${nn}</b></span><span>ظاهر <b>${list.length}</b></span>
+<button onclick="endDay()" style="margin-right:auto">🏁 إنهاء اليوم</button>${localStorage.getItem(UK)?'<button class="sec" onclick="undoEnd()">↩ تراجع عن إنهاء اليوم</button>':''}<button class="red" onclick="delDay()">🗑 مسح اليوم</button></div>
+<div class="bar"><input id="q" placeholder="🔍 بحث برقم الطلب أو الشركة..." value="${esc(flt.q)}" style="flex:1;min-width:160px">
+<select onchange="flt.st=this.value;render()"><option value="">كل حالات المراجعة</option>${opt(u('st'),flt.st)}</select>
+<select onchange="flt.co=this.value;render()"><option value="">كل الشركات</option>${opt(u('co'),flt.co)}</select>
+<select onchange="flt.ty=this.value;render()"><option value="">كل الأنواع</option>${opt(u('ty'),flt.ty)}</select>
+<select onchange="flt.iq=this.value;render()"><option value="">كل الاستعلام</option>${opt(u('inq'),flt.iq)}</select>
+<select onchange="flt.dc=this.value;render()"><option value="">كل القرارات</option><option value="none" ${flt.dc==='none'?'selected':''}>لسه ما اتحددش</option><option value="acc" ${flt.dc==='acc'?'selected':''}>مقبول</option><option value="rej" ${flt.dc==='rej'?'selected':''}>كل المرفوض</option></select>
+<button class="sec" onclick="flt=newF();render()">مسح الفلاتر</button></div>
+<div class="tw"><table><thead><tr><th>#</th><th>رقم الطلب</th><th>القرار</th><th>سبب الرفض</th><th>اسم المراجع</th><th>الشركة</th><th>النوع بعد الرفع</th><th>حالة المراجعة</th><th>الاستعلام</th><th>تاريخ دفع الطلب</th></tr></thead><tbody>${
+list.length?list.slice(0,1000).map((x,i)=>row(x,i)).join(''):'<tr><td colspan="10" class="empty">مفيش طلبات بالفلتر ده</td></tr>'}</tbody></table>${list.length>1000?'<div class="empty">بيظهر أول 1000 بس، استخدم البحث أو الفلتر</div>':''}</div>`;
+const qi=document.getElementById('q');qi.oninput=()=>{flt.q=qi.value;const p=qi.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)}}
+function setC(k,v){flt.c[k]=v;render()}
+function row(x,i){const idx=S.days[cur].items.indexOf(x);const pv=prevOf(x.no,cur);
+const sd=S.days[cur].items.slice(0,i).filter(y=>y.no===x.no);
+const parts=[];if(sd.length)parts.push('نسخة قبل كده في نفس اليوم');if(pv.length)parts.push('اتقدم قبل كده: '+pv.map(([d,it])=>fmtDay(d)+(it.dc==='acc'?' (مقبول)':it.dc==='rej'?' (مرفوض'+(it.rs?': '+esc(it.rs):'')+')':'')).join('، '));
+const note=parts.length?`<span class="dup">${parts.join(' · ')}</span>`:'';
+return`<tr class="${x.dc}"><td>${i+1}</td><td class="no">${esc(x.no)}${note}</td>
+<td><div class="dec"><button class="acc ${x.dc==='acc'?'on':''}" onclick="setDc(${idx},'acc')">قبول</button><button class="rej ${x.dc==='rej'?'on':''}" onclick="setDc(${idx},'rej')">رفض</button></div></td>
+<td style="min-width:220px"><input type="text" value="${esc(x.rs)}" placeholder="اكتب السبب" aria-label="سبب الرفض" oninput="setRs(${idx},this.value)"></td>
+<td class="rv">${esc(x.rv)}</td>
+<td>${esc(x.co)}</td><td>${esc(x.ty)}</td><td>${esc(x.st)}</td><td>${esc(x.inq)}</td><td style="white-space:nowrap;direction:ltr;text-align:right">${esc(x.pd)}</td></tr>`}
+function setDc(i,v){const x=S.days[cur].items[i];x.dc=x.dc===v?'':v;save();render()}
+function setRs(i,v){S.days[cur].items[i].rs=v;save()}
+const UK='requests_v2_undo';
+function endDay(){if(!cur||!S.days[cur])return;const it=S.days[cur].items,rm=it.filter(x=>!x.dc&&!x.rs),keep=it.length-rm.length;if(!rm.length){toast('مفيش طلبات من غير قرار في اليوم ده');return}
+if(!confirm('إنهاء يوم '+fmtDay(cur)+':\n'+rm.length+' طلب من غير قبول أو رفض ولا سبب مكتوب هيتشالوا.\n'+keep+' طلب (مقبول/مرفوض/مكتوب له سبب) هيفضلوا.\nتكمل؟ (تقدر تتراجع بعدها)'))return;
+try{localStorage.setItem(UK,JSON.stringify({day:cur,items:rm,at:Date.now()}))}catch(e){}
+S.days[cur].items=it.filter(x=>x.dc||x.rs);save();toast('اتشال '+rm.length+' طلب من يوم '+fmtDay(cur)+' · فضل '+keep+'. ممكن تدوس "تراجع عن إنهاء اليوم"');render()}
+function undoEnd(){let u;try{u=JSON.parse(localStorage.getItem(UK))}catch(e){}if(!u)return;if(!S.days[u.day])S.days[u.day]={items:[],files:0};const have=new Set(S.days[u.day].items.map(x=>x.no));let n=0;for(const x of u.items)if(!have.has(x.no)){S.days[u.day].items.push(x);n++}localStorage.removeItem(UK);save();cur=u.day;toast('اترجع '+n+' طلب ليوم '+fmtDay(u.day));render()}
+function delDay(){if(confirm('تمسح كل طلبات يوم '+fmtDay(cur)+'؟ مفيش رجوع.')){delete S.days[cur];cur=null;save();render()}}
+/* ---------- export ---------- */
+const HEAD=['رقم الطلب','القرار','سبب الرفض','اسم المراجع','الشركة','النوع بعد الرفع','حالة المراجعة','الاستعلام','تاريخ دفع الطلب'];
+const DCT={acc:'مقبول',rej:'مرفوض'};
+const rowOf=x=>[x.no,DCT[x.dc]||'',x.rs,x.rv||'',x.co,x.ty,x.st,x.inq,x.pd];
+const te=new TextEncoder();
+const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc(b){let c=~0;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^(c>>>8);return~c>>>0}
+function zip(files){const parts=[],cd=[];let off=0;
+for(const[n,s]of files){const nb=te.encode(n),d=te.encode(s),c=crc(d);const h=new DataView(new ArrayBuffer(30));
+h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nb.length,true);
+parts.push(new Uint8Array(h.buffer),nb,d);
+const e=new DataView(new ArrayBuffer(46));e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x800,true);e.setUint32(16,c,true);e.setUint32(20,d.length,true);e.setUint32(24,d.length,true);e.setUint16(28,nb.length,true);e.setUint32(42,off,true);
+cd.push(new Uint8Array(e.buffer),nb);off+=30+nb.length+d.length}
+let cs=0;cd.forEach(p=>cs+=p.length);const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,files.length,true);z.setUint16(10,files.length,true);z.setUint32(12,cs,true);z.setUint32(16,off,true);
+return new Blob([...parts,...cd,new Uint8Array(z.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function colL(i){return String.fromCharCode(65+i)}
+function sheetXml(rows){return'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="8" width="22" customWidth="1"/></cols><sheetData>'+rows.map((r,i)=>`<row r="${i+1}">`+r.map((v,j)=>`<c r="${colL(j)}${i+1}" t="inlineStr"><is><t xml:space="preserve">${esc(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')}</t></is></c>`).join('')+'</row>').join('')+'</sheetData></worksheet>'}
+function buildXlsx(sheets){const names=sheets.map(s=>s[0]);
+return zip([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'],
+['_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+names.map((n,i)=>`<sheet name="${esc(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'],
+['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+'</Relationships>'],
+...sheets.map((s,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheetXml(s[1])])])}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},500)}
+function exportXlsx(){if(!cur)return toast('مفيش يوم مفتوح');dl(buildXlsx([[fmtDay(cur),[HEAD,...S.days[cur].items.map(rowOf)]]]),'طلبات-'+cur+'.xlsx')}
+function exportAll(){const ks=Object.keys(S.days).sort();if(!ks.length)return toast('مفيش بيانات');dl(buildXlsx(ks.map(k=>[fmtDay(k),[HEAD,...S.days[k].items.map(rowOf)]])),'كل-الطلبات.xlsx')}
+function backup(){dl(new Blob([JSON.stringify(S)],{type:'application/json'}),'requests-backup-'+today()+'.json')}
+document.getElementById('b').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.days)throw 0;if(confirm('ده هيستبدل البيانات الحالية. متأكد؟')){S=d;initData();cur=null;render();toast('اتسترجعت')}}catch(x){toast('ملف النسخة الاحتياطية مش سليم')}};r.readAsText(f)};
+/* ---------- reports ---------- */
+let repFrom=null,repTo=null;
+function repData(){const ks=Object.keys(S.days).sort().filter(k=>k>=repFrom&&k<=repTo);
+const cos={},byType={},detail=[],multi={};
+for(const k of ks)for(const x of S.days[k].items){const co=x.co||'(فاضي)';
+const c=cos[co]||(cos[co]={nums:new Set(),acc:new Set(),rej:new Set(),multi:0});
+c.nums.add(x.no);
+if(x.dc==='acc')c.acc.add(x.no);
+if(x.dc==='rej'){c.rej.add(x.no);
+const t=x.rs||'(من غير سبب)';byType[t]=(byType[t]||0)+1;
+detail.push([x.no,co,k,x.rs,x.rv||'']);
+const m=multi[x.no]||(multi[x.no]={co,times:[]});m.times.push([k,x.rs])}}
+const multis=Object.entries(multi).filter(([,m])=>m.times.length>1).sort((a,b)=>b[1].times.length-a[1].times.length);
+for(const m of multis){const c=cos[m[1].co];if(c)c.multi++}
+return{ks,cos,byType,detail,multis}}
+function reportUI(){const ks=Object.keys(S.days).sort();const M=document.getElementById('main');
+if(!ks.length){toast('مفيش بيانات لسه. ارفع شيت الأول');return}
+if(!repFrom||!ks.includes(repFrom))repFrom=ks[0];
+if(!repTo||!ks.includes(repTo))repTo=ks[ks.length-1];
+if(repFrom>repTo){const t=repFrom;repFrom=repTo;repTo=t}
+const d=repData();
+const dopt=v=>ks.map(k=>`<option value="${k}" ${k===v?'selected':''}>${fmtDay(k)}</option>`).join('');
+const cos=Object.entries(d.cos).sort((a,b)=>b[1].nums.size-a[1].nums.size);
+let tN=0,tA=0,tR=0,tM=0;
+const coRows=cos.map(([co,c])=>{tN+=c.nums.size;tA+=c.acc.size;tR+=c.rej.size;tM+=c.multi;
+return`<tr><td>${esc(co)}</td><td>${c.nums.size}</td><td style="color:#2e7d32"><b>${c.acc.size}</b></td><td style="color:#c62828"><b>${c.rej.size}</b></td><td>${c.multi||''}</td></tr>`}).join('');
+const types=Object.entries(d.byType).sort((a,b)=>b[1]-a[1]);
+const tyRows=types.map(([t,n])=>{return`<tr><td>${esc(t)}</td><td>${n}</td></tr>`}).join('');
+const mRows=d.multis.map(([no,m])=>`<tr><td class="no">${esc(no)}</td><td>${esc(m.co)}</td><td>${m.times.length}</td><td>${m.times.map(t=>fmtDay(t[0])+(t[1]?': '+esc(t[1]):'')).join('<br>')}</td></tr>`).join('');
+const detRows=d.detail.slice(0,1000).map(r=>`<tr><td class="no">${esc(r[0])}</td><td>${esc(r[1])}</td><td style="white-space:nowrap">${fmtDay(r[2])}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`).join('');
+M.innerHTML=`<div class="bar"><b>📊 التقارير</b> من <select onchange="repFrom=this.value;reportUI()">${dopt(repFrom)}</select> لـ <select onchange="repTo=this.value;reportUI()">${dopt(repTo)}</select> <span style="color:#5b6675">${d.ks.length} يوم</span>
+<button onclick="exportReport()">⬇ تصدير التقرير (إكسيل)</button><button class="sec" style="margin-right:auto" onclick="render()">رجوع</button></div>
+<div class="cnt"><span>شركات <b>${cos.length}</b></span><span>طلبات <b>${tN}</b></span><span style="color:#2e7d32">مقبول <b>${tA}</b></span><span style="color:#c62828">مرفوض <b>${tR}</b></span><span>اترفض أكتر من مرة <b>${tM}</b></span></div>
+<div class="tw" style="max-height:none;margin-bottom:10px"><table><thead><tr><th>الشركة</th><th>عدد الطلبات</th><th>مقبول</th><th>مرفوض</th><th>اترفض أكتر من مرة</th></tr></thead><tbody>${coRows||'<tr><td colspan="5" class="empty">مفيش بيانات في الفترة دي</td></tr>'}</tbody></table></div>
+<h3 style="margin:14px 4px 6px">🔁 طلبات اترفضت أكتر من مرة (${d.multis.length})</h3>
+<div class="tw" style="max-height:none;margin-bottom:10px"><table><thead><tr><th>رقم الطلب</th><th>الشركة</th><th>كام مرة</th><th>كل مرة: اليوم والسبب</th></tr></thead><tbody>${mRows||'<tr><td colspan="4" class="empty">مفيش طلبات اترفضت أكتر من مرة في الفترة دي</td></tr>'}</tbody></table></div>
+<h3 style="margin:14px 4px 6px">📌 أسباب الرفض (${d.detail.length} رفض)</h3>
+<div class="tw" style="max-height:none;margin-bottom:10px"><table><thead><tr><th>سبب الرفض</th><th>العدد</th></tr></thead><tbody>${tyRows||'<tr><td colspan="2" class="empty">مفيش رفض في الفترة دي</td></tr>'}</tbody></table></div>
+<h3 style="margin:14px 4px 6px">🧾 كل الطلبات المرفوضة في الفترة (${d.detail.length})</h3>
+<div class="tw"><table><thead><tr><th>رقم الطلب</th><th>الشركة</th><th>اليوم</th><th>سبب الرفض</th><th>اسم المراجع</th></tr></thead><tbody>${detRows||'<tr><td colspan="5" class="empty">مفيش رفض في الفترة دي</td></tr>'}</tbody></table>${d.detail.length>1000?'<div class="empty">بيظهر أول 1000 بس، التصدير فيه الكل</div>':''}</div>`;
+window.scrollTo(0,0)}
+function exportReport(){const d=repData();if(!d.ks.length)return toast('مفيش بيانات في الفترة دي');
+const cos=Object.entries(d.cos).sort((a,b)=>b[1].nums.size-a[1].nums.size);
+const s1=[['الشركة','عدد الطلبات','مقبول','مرفوض','اترفض أكتر من مرة'],...cos.map(([co,c])=>[co,String(c.nums.size),String(c.acc.size),String(c.rej.size),String(c.multi)])];
+const s2=[['رقم الطلب','الشركة','كام مرة','التفاصيل'],...d.multis.map(([no,m])=>[no,m.co,String(m.times.length),m.times.map(t=>fmtDay(t[0])+(t[1]?': '+t[1]:'')).join(' | ')])];
+const s3=[['سبب الرفض','العدد'],...Object.entries(d.byType).sort((a,b)=>b[1]-a[1]).map(([t,n])=>[t,String(n)])];
+const s4=[['رقم الطلب','الشركة','اليوم','سبب الرفض','اسم المراجع'],...d.detail.map(r=>[r[0],r[1],fmtDay(r[2]),r[3]||'',r[4]||''])];
+dl(buildXlsx([['الشركات',s1],['مرفوض أكتر من مرة',s2],['أسباب الرفض',s3],['كل المرفوض',s4]]),'تقرير-الطلبات-'+repFrom+'-'+repTo+'.xlsx')}
+
+render();
+</script><script>
+/* 3D deep space: nebula, shaded planets, mysterious portal, warp stars */
+(()=>{const c=document.getElementById('bg'),g=c.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,R=Math.random,TAU=Math.PI*2;
+let W,H,D,neb,mx=0,my=0;
+const mk=(w,h)=>{const o=document.createElement('canvas');o.width=w;o.height=h;return[o,o.getContext('2d')]};
+const glow=(x,cx,cy,r,col)=>{const q=x.createRadialGradient(cx,cy,0,cx,cy,r);q.addColorStop(0,col);q.addColorStop(1,'transparent');x.fillStyle=q;x.fillRect(cx-r,cy-r,r*2,r*2)};
+function planet(cols,bands){const[o,x]=mk(512,512);x.beginPath();x.arc(256,256,240,0,TAU);x.clip();x.fillStyle=cols[0];x.fillRect(0,0,512,512);
+for(let i=0;i<bands;i++){x.fillStyle=cols[1+i%2];x.globalAlpha=.08+R()*.25;x.beginPath();x.ellipse(R()*512,R()*512,40+R()*260,4+R()*22,-.25,0,TAU);x.fill()}x.globalAlpha=1;
+let q=x.createRadialGradient(150,140,20,240,240,330);q.addColorStop(0,'#ffffff44');q.addColorStop(.35,'transparent');q.addColorStop(.75,'#000c');q.addColorStop(1,'#000');x.fillStyle=q;x.fillRect(0,0,512,512);
+x.strokeStyle=cols[2];x.lineWidth=7;x.shadowColor=cols[2];x.shadowBlur=30;x.beginPath();x.arc(256,256,240,2.6,5.2);x.stroke();return o}
+const P1=planet(['#1c2a6b','#4f7bd9','#8b6cff'],160),P2=planet(['#5a3b1c','#e8c46a','#8a4f2a'],90);
+const stars=Array.from({length:650},()=>({x:R()*2-1,y:R()*2-1,z:R(),c:['#cfe4ff','#5ef2ff','#ffd98a','#a996ff'][R()*4|0]}));
+const rocks=Array.from({length:26},()=>({a:R()*TAU,d:.8+R()*.5,s:2+R()*9,v:.0006+R()*.0012,p:Array.from({length:7},()=>.6+R()*.5)}));
+function size(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;g.setTransform(D,0,0,D,0,0);
+const[o,x]=mk(W,H);neb=o;x.fillStyle='#02030b';x.fillRect(0,0,W,H);x.globalCompositeOperation='lighter';
+for(let i=0;i<70;i++){const t=i/70;glow(x,t*W+(R()-.5)*240,H*.75-t*H*.55+(R()-.5)*260,90+R()*200,['#1b2f8a22','#4a1f8c22','#0b6b7a20'][i%3])}}
+size();addEventListener('resize',size);addEventListener('pointermove',e=>{mx=e.clientX/W-.5;my=e.clientY/H-.5});
+let T=0,cm={x:-1,y:0,l:0};
+function ring(x,y,r,front){g.save();g.translate(x,y);g.rotate(-.35);for(let i=0;i<5;i++){g.strokeStyle=['#e8c46a99','#8b6cff66','#5ef2ff55'][i%3];g.lineWidth=r*.04;g.beginPath();g.ellipse(0,0,r*(1.35+i*.11),r*(.34+i*.028),0,front?0:Math.PI,front?Math.PI:TAU);g.stroke()}g.restore()}
+function draw(){T++;g.drawImage(neb,0,0,W,H);
+for(const s of stars){const pz=s.z;s.z-=.0012;if(s.z<=.02){s.z=1;continue}const k=.5/s.z,k0=.5/pz,x=W/2+s.x*W*k-mx*30,y=H/2+s.y*H*k-my*30;g.strokeStyle=s.c;g.globalAlpha=Math.min(1,1.2-s.z);g.lineWidth=(1-s.z)*2.2+.3;g.lineCap='round';g.beginPath();g.moveTo(W/2+s.x*W*k0-mx*30,H/2+s.y*H*k0-my*30);g.lineTo(x+.5,y);g.stroke()}g.globalAlpha=1;
+/* portal */
+const px=W*.5-mx*20,py=H*.13-my*20,pr=Math.min(W,H)*.1;g.save();g.globalCompositeOperation='lighter';glow(g,px,py,pr*2.6,'#3b2a9955');g.translate(px,py);
+for(let i=0;i<9;i++){g.rotate(T*.0016*(i%2?1:-1)+i);g.strokeStyle=['#5ef2ff','#8b6cff','#e8c46a'][i%3];g.globalAlpha=.5;g.lineWidth=1.5;g.beginPath();g.ellipse(0,0,pr*(.6+i*.09),pr*(.22+i*.035),0,0,4.6);g.stroke()}g.restore();
+g.fillStyle='#000';g.shadowColor='#5ef2ff';g.shadowBlur=30;g.beginPath();g.arc(px,py,pr*.3,0,TAU);g.fill();g.shadowBlur=0;
+/* planets */
+const r=Math.min(W,H)*.3,x=W*.08-mx*55,y=H*.86-my*40+Math.sin(T*.006)*10;ring(x,y,r,false);g.drawImage(P1,x-r,y-r,r*2,r*2);ring(x,y,r,true);
+const r2=r*.34,x2=W*.9-mx*90,y2=H*.16-my*60+Math.cos(T*.008)*8;g.drawImage(P2,x2-r2,y2-r2,r2*2,r2*2);
+for(const k of rocks){k.a+=k.v;const ax=W*.5+Math.cos(k.a)*W*.55*k.d,ay=H*.62+Math.sin(k.a)*H*.3*k.d,z=(Math.sin(k.a)+1.6)/2;g.fillStyle='#2b3357';g.strokeStyle='#5ef2ff55';g.beginPath();k.p.forEach((m,i)=>{const a=i/7*TAU+T*k.v*6;g.lineTo(ax+Math.cos(a)*k.s*m*z,ay+Math.sin(a)*k.s*m*z)});g.closePath();g.fill();g.stroke()}
+if(cm.l<=0&&R()<.006)cm={x:R()*W,y:R()*H*.4,l:60};if(cm.l>0){cm.l--;cm.x+=11;cm.y+=4;const q=g.createLinearGradient(cm.x,cm.y,cm.x-180,cm.y-66);q.addColorStop(0,'#bdf8ff');q.addColorStop(1,'transparent');g.strokeStyle=q;g.lineWidth=2.5;g.beginPath();g.moveTo(cm.x,cm.y);g.lineTo(cm.x-180,cm.y-66);g.stroke()}
+if(!calm)requestAnimationFrame(draw)}draw()})();
+</script>
+</body></html>
