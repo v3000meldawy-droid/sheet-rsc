@@ -67,16 +67,24 @@ h3{color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 button{background:linear-gradient(var(--glass),var(--glass)) padding-box,linear-gradient(110deg,#5ef2ff,#1b2a5e 22%,#e8c46a 45%,#1b2a5e 68%,#8b6cff 85%,#5ef2ff) border-box!important;background-size:100% 100%,250% 100%!important;color:var(--txt)!important;border:1.5px solid transparent!important}
 [style*="2e7d32"]{color:#4df0b0!important}[style*="c62828"]{color:#ff7a85!important}
+#stats{position:relative;z-index:1;justify-content:center;gap:16px;padding:0 16px;margin:-40px 0 22px;display:flex;flex-wrap:wrap}
+#stats span{border-radius:14px;min-width:160px;padding:12px 20px;text-align:center;font-size:17px;font-weight:600}#stats b{display:block;font-size:36px;line-height:1.3}
+.acts{justify-content:center;flex-wrap:wrap}.acts button{margin:0!important}
+thead{position:sticky;top:0;z-index:2}thead th{position:static}.fr th{padding:4px}.fr input,.fr select{width:100%;min-width:80px;font-weight:400}
+small.dup{display:block;font-family:Changa,Tahoma,sans-serif;font-size:12px;white-space:normal}
+tbody td:first-child{white-space:nowrap}td:first-child button{padding:2px 8px}
 </style></head><body>
 <header><h1>طلبات الشغل اليومية</h1>
 <button onclick="document.getElementById('f').click()">⬆ رفع شيت إكسيل (أو اسحبه هنا)</button>
+<button onclick="addSingle()">➕ إضافة طلب منفرد</button>
 <button onclick="exportXlsx()">⬇ تصدير اليوم (إكسيل)</button>
 <button onclick="exportAll()">⬇ تصدير كل الأيام</button>
 <button onclick="reportUI()">📊 تقارير</button>
 <button onclick="backup()">💾 نسخة احتياطية</button>
 <button onclick="document.getElementById('b').click()">📂 استرجاع</button>
-<input type="file" id="f" accept=".xlsx" hidden><input type="file" id="b" accept=".json" hidden></header>
+<input type="file" id="f" accept=".xlsx" hidden><input type="file" id="f2" accept=".xlsx" hidden><input type="file" id="b" accept=".json" hidden></header>
 <canvas id="bg" aria-hidden="true"></canvas>
+<div id="stats" class="cnt"></div>
 <div class="wrap"><div class="side" id="days"></div><div class="main" id="main"></div></div>
 <div class="modal" id="modal"><div id="mbody"></div></div>
 <div class="toast" id="toast"></div>
@@ -136,7 +144,7 @@ else{const ve=c.getElementsByTagName('v')[0];v=ve?ve.textContent:''}
 a[i]=v}rows.push(a)}return rows}
 /* ---------- upload ---------- */
 const NEED={no:['رقم الطلب'],ty:['النوع بعد الرفع'],co:['الشركة','الشركه'],st:['حالة المراجعة','حاله المراجعة','حالة المراجعه'],pd:['تاريخ دفع الطلب'],inq:['الاستعلام'],rv:['REV','Rev','rev']};
-async function handleXlsx(f){if(!f)return;
+async function handleXlsx(f,add){if(!f)return;
 try{const rows=await readXlsx(await f.arrayBuffer());if(!rows.length)throw Error('empty');
 const head=(rows[0]||[]).map(h=>String(h||'').trim());const nhead=head.map(normH);const ix={};const miss=[];
 for(const k in NEED){ix[k]=nhead.findIndex(h=>NEED[k].some(n=>normH(n)===h));if(ix[k]<0&&k!=='inq'&&k!=='rv')miss.push(NEED[k][0])}
@@ -145,7 +153,7 @@ const hasInq=ix.inq>=0;const list=[];for(let i=1;i<rows.length;i++){const r=rows
 const it={no,ty:String(r[ix.ty]||'').trim(),co:String(r[ix.co]||'').trim(),st:String(r[ix.st]||'').trim(),pd:cairoDate(r[ix.pd])};
 if(ix.rv>=0)it.rv=String(r[ix.rv]||'').trim();
 if(hasInq)it.inq=String(r[ix.inq]||'').trim();list.push(it)}
-askDay(list,f.name)}catch(err){console.error(err);toast('مقدرتش أقرا الملف. لازم يكون إكسيل .xlsx')}}
+add?appendList(list):askDay(list,f.name)}catch(err){console.error(err);toast('مقدرتش أقرا الملف. لازم يكون إكسيل .xlsx')}}
 document.getElementById('f').onchange=e=>{const f=e.target.files[0];e.target.value='';handleXlsx(f)};
 /* drag & drop */
 (function(){let n=0;
@@ -157,6 +165,10 @@ const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;
 if(!/\.xlsx$/i.test(f.name)){toast('الملف لازم يكون إكسيل .xlsx');return}
 handleXlsx(f)});
 })();
+function appendList(list){const d=S.days[cur];if(!d)return;const have=new Set([...d.items,...(d.trash||[])].map(x=>x.no));let n=0,k=0;
+for(const r of list){if(have.has(r.no)){k++;continue}have.add(r.no);d.items.push({rv:'',...r,dc:'',rs:'',add:true});n++}
+d.files++;save();flt=newF();render();toast('اتضاف تحت '+n+' طلب'+(k?' · '+k+' موجودين أو ممسوحين قبل كده':''))}
+document.getElementById('f2').onchange=e=>{const f=e.target.files[0];e.target.value='';handleXlsx(f,true)};
 function askDay(list,fname){const m=document.getElementById('modal');
 document.getElementById('mbody').innerHTML=`<h3 style="margin-top:0">رفع ${list.length} طلب</h3><p>الملف: ${esc(fname)}</p><label>اليوم اللي هيتسجل فيه:<br><input type="date" id="dd" value="${today()}" style="padding:6px;margin-top:4px"></label>
 <p style="color:#5b6675;font-size:13px">لو اليوم ده فيه طلبات قبل كده: الجديد بيتضاف، اللي ماخدش قرار بيتحدث، واللي اختفى من الشيت وماخدش قرار ومكتبتش عليه حاجة بيتشال. واللي ليه قبول أو رفض بيتضاف كصف جديد مرة واحدة بس في اليوم، وقراره القديم بيفضل زي ما هو.</p>
@@ -168,8 +180,8 @@ const touched=x=>x.dc||x.rs;
 const old=new Map(day.items.filter(x=>!x.dc&&!x.man).map(x=>[x.no,x]));
 const cnt=new Map();for(const x of day.items)cnt.set(x.no,(cnt.get(x.no)||0)+1);
 const toAdd=[],toUpd=[],toDel=[];
-for(const [no,r] of seen){const o=old.get(no);if(o){if(['ty','co','st','pd','inq','rv'].some(f=>r[f]!==undefined&&(o[f]??'')!==(r[f]??'')))toUpd.push([o,r])}else if((cnt.get(no)||0)<2){toAdd.push(r)}}
-for(const o of day.items)if(!seen.has(o.no)&&!touched(o)&&!o.man)toDel.push(o);
+for(const [no,r] of seen){const o=old.get(no);if(o){if(['ty','co','st','pd','inq','rv'].some(f=>r[f]!==undefined&&(o[f]??'')!==(r[f]??'')))toUpd.push([o,r])}else if((cnt.get(no)||0)<2&&!(day.trash||[]).some(t=>t.no===no)){toAdd.push(r)}}
+for(const o of day.items)if(!seen.has(o.no)&&!touched(o)&&!o.man&&!o.add)toDel.push(o);
 if(!isNew&&toDel.length&&!confirm(`المزامنة هتشيل ${toDel.length} طلب من ${fmtDay(k)} لأنهم مش في الشيت الجديد وماخدوش قرار. تكمل؟`))return;
 if(!seen.size&&!isNew&&!confirm('الشيت مفيهوش طلبات. تكمل؟'))return;
 const kept=day.items.length-toDel.length-0;
@@ -183,45 +195,41 @@ toast(`${fmtDay(k)}: اتضاف ${toAdd.length}${reAdds?` (منهم ${reAdds} ر
 function prevOf(no,k){const out=[];if(!no)return out;for(const d of Object.keys(S.days).sort()){if(d>=k)break;const it=S.days[d].items.find(x=>x.no===no);if(it)out.push([d,it])}return out}
 /* ---------- render ---------- */
 function render(){const tw0=document.querySelector('.tw'),sd0=document.querySelector('.side'),keep={tw:tw0?[tw0.scrollTop,tw0.scrollLeft]:null,sd:sd0?sd0.scrollTop:0,wy:window.scrollY,wx:window.scrollX,day:cur};render0();const tw1=document.querySelector('.tw'),sd1=document.querySelector('.side');if(keep.day===cur){if(tw1&&keep.tw){tw1.scrollTop=keep.tw[0];tw1.scrollLeft=keep.tw[1]}window.scrollTo(keep.wx,keep.wy)}if(sd1)sd1.scrollTop=keep.sd}
-function render0(){const ks=Object.keys(S.days).sort().reverse();if(!cur||!S.days[cur])cur=ks[0]||null;
+function render0(){document.getElementById('stats').innerHTML='';const ks=Object.keys(S.days).sort().reverse();if(!cur||!S.days[cur])cur=ks[0]||null;
 document.getElementById('days').innerHTML=ks.length?ks.map(k=>{const it=S.days[k].items;const done=it.filter(x=>x.dc).length;return`<div class="day ${k===cur?'on':''}" onclick="cur='${k}';flt=newF();render()"><b>${fmtDay(k)}</b><small>${it.length} طلب، تم ${done}</small></div>`}).join(''):'<div class="empty">لسه مفيش أيام</div>';
 const M=document.getElementById('main');
-if(!cur){M.innerHTML='<div class="drop"><h2>ارفع شيت الإكسيل بتاع النهاردة</h2><p>البرنامج بيقرا كل الطلبات مرة واحدة ويسجلها في يومها.</p><button onclick="document.getElementById(\'f\').click()">⬆ اختار الملف</button></div>';return}
+if(!cur){M.innerHTML='<div class="drop"><h2>ارفع شيت الإكسيل بتاع النهاردة</h2><p>البرنامج بيقرا كل الطلبات مرة واحدة ويسجلها في يومها.</p><button onclick="document.getElementById(\'f\').click()">⬆ اختار الملف</button> <button onclick="addSingle()">➕ إضافة طلب منفرد</button></div>';return}
 const items=S.days[cur].items;const u=k=>[...new Set(items.map(x=>x[k]))].filter(Boolean).sort();
 const q=flt.q.trim().toLowerCase();
 const dcOk=x=>!flt.dc||(flt.dc==='none'?!x.dc:flt.dc==='acc'?x.dc==='acc':flt.dc==='rej'?x.dc==='rej':true);
 const C=flt.c||(flt.c={});
 const colOk=x=>{for(const k in C){const v=C[k];if(!v)continue;
 if(k==='dc'){const d=x.dc||'none';if(d!==v)continue;return false}
-if(['co','ty','st'].includes(k)){const a=x[k]||'';if(v==='__empty'?a!=='':a!==v)return false;continue}
+if(['co','ty','st','rv','inq','pd'].includes(k)){const a=x[k]||'';if(v==='__empty'?a!=='':a!==v)return false;continue}
 if(!String(x[k]||'').toLowerCase().includes(v.trim().toLowerCase()))return false}return true};
 const list=items.filter(x=>(!q||(x.no+' '+x.co+' '+x.ty+' '+x.st+' '+(x.rs||'')+' '+(x.rv||'')).toLowerCase().includes(q))&&(!flt.st||x.st===flt.st)&&(!flt.co||x.co===flt.co)&&(!flt.ty||x.ty===flt.ty)&&(!flt.iq||x.inq===flt.iq)&&dcOk(x)&&colOk(x));
 const na=items.filter(x=>x.dc==='acc').length,nr=items.filter(x=>x.dc==='rej').length,nn=items.length-na-nr;
 const opt=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
 const ti=k=>`<input class="cfi" data-k="${k}" placeholder="فلتر..." value="${esc(C[k]||'')}">`;
 const si=k=>{const vs=[...new Set(items.map(x=>x[k]||''))].filter(Boolean).sort();return`<select onchange="setC('${k}',this.value)"><option value="">الكل</option>${items.some(x=>!x[k])?`<option value="__empty" ${C[k]==='__empty'?'selected':''}>(فاضي)</option>`:''}${vs.map(v=>`<option ${C[k]===v?'selected':''}>${esc(v)}</option>`).join('')}</select>`};
-M.innerHTML=`<div class="cnt"><span>الكل <b>${items.length}</b></span><span style="color:#2e7d32">مقبول <b>${na}</b></span><span style="color:#c62828">مرفوض <b>${nr}</b></span><span>الإجمالي <b>${na+nr}</b></span><span>لسه <b>${nn}</b></span><span>ظاهر <b>${list.length}</b></span>
-<button onclick="addRow()" style="margin-right:auto">➕ إضافة خانة</button><button onclick="endDay()">🏁 إنهاء اليوم</button>${localStorage.getItem(UK)?'<button class="sec" onclick="undoEnd()">↩ تراجع عن إنهاء اليوم</button>':''}<button class="red" onclick="delDay()">🗑 مسح اليوم</button></div>
+document.getElementById('stats').innerHTML=`<span>الكل <b>${items.length}</b></span><span style="color:#2e7d32">مقبول <b>${na}</b></span><span style="color:#c62828">مرفوض <b>${nr}</b></span><span>الإجمالي <b>${na+nr}</b></span><span>لسه <b>${nn}</b></span><span>ظاهر <b>${list.length}</b></span>`;
+M.innerHTML=`<div class="cnt acts"><button onclick="addRow()" style="margin-right:auto">➕ إضافة خانة</button><button onclick="document.getElementById('f2').click()">⬆ إضافة شيت تحت الطلبات</button><button onclick="exportXlsx()">⬇ شيت شغل اليوم</button>${(S.days[cur].trash||[]).length?'<button onclick="unDel()">↩ رجّع آخر ممسوح</button>':''}<button onclick="endDay()">🏁 إنهاء اليوم</button>${localStorage.getItem(UK)?'<button class="sec" onclick="undoEnd()">↩ تراجع عن إنهاء اليوم</button>':''}<button class="red" onclick="delDay()">🗑 مسح اليوم</button></div>
 <div class="bar"><input id="q" placeholder="🔍 بحث برقم الطلب أو الشركة..." value="${esc(flt.q)}" style="flex:1;min-width:160px">
-<select onchange="flt.st=this.value;render()"><option value="">كل حالات المراجعة</option>${opt(u('st'),flt.st)}</select>
-<select onchange="flt.co=this.value;render()"><option value="">كل الشركات</option>${opt(u('co'),flt.co)}</select>
-<select onchange="flt.ty=this.value;render()"><option value="">كل الأنواع</option>${opt(u('ty'),flt.ty)}</select>
-<select onchange="flt.iq=this.value;render()"><option value="">كل الاستعلام</option>${opt(u('inq'),flt.iq)}</select>
-<select onchange="flt.dc=this.value;render()"><option value="">كل القرارات</option><option value="none" ${flt.dc==='none'?'selected':''}>لسه ما اتحددش</option><option value="acc" ${flt.dc==='acc'?'selected':''}>مقبول</option><option value="rej" ${flt.dc==='rej'?'selected':''}>كل المرفوض</option></select>
 <button class="sec" onclick="flt=newF();render()">مسح الفلاتر</button></div>
-<div class="tw"><table><thead><tr><th>#</th><th>رقم الطلب</th><th>القرار</th><th>سبب الرفض</th><th>اسم المراجع</th><th>الشركة</th><th>النوع بعد الرفع</th><th>حالة المراجعة</th><th>الاستعلام</th><th>تاريخ دفع الطلب</th></tr></thead><tbody>${
+<div class="tw"><table><thead><tr><th>#</th><th>رقم الطلب</th><th>القرار</th><th>سبب الرفض</th><th>اسم المراجع</th><th>الشركة</th><th>النوع بعد الرفع</th><th>حالة المراجعة</th><th>الاستعلام</th><th>تاريخ دفع الطلب</th></tr><tr class="fr"><th></th><th>${ti('no')}</th><th><select aria-label="فلتر القرار" onchange="flt.dc=this.value;render()">${[['','الكل'],['none','لسه'],['acc','مقبول'],['rej','مرفوض']].map(([v,t])=>`<option value="${v}" ${flt.dc===v?'selected':''}>${t}</option>`).join('')}</select></th><th>${ti('rs')}</th>${['rv','co','ty','st','inq','pd'].map(k=>`<th>${si(k)}</th>`).join('')}</tr></thead><tbody>${
 list.length?list.slice(0,1000).map((x,i)=>row(x,i)).join(''):'<tr><td colspan="10" class="empty">مفيش طلبات بالفلتر ده</td></tr>'}</tbody></table>${list.length>1000?'<div class="empty">بيظهر أول 1000 بس، استخدم البحث أو الفلتر</div>':''}</div>`;
 const qi=document.getElementById('q');qi.oninput=()=>{flt.q=qi.value;const p=qi.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(p,p)}}
+document.addEventListener('input',e=>{const t=e.target;if(!t.classList.contains('cfi'))return;const k=t.dataset.k,p=t.selectionStart;flt.c[k]=t.value;render();const n=document.querySelector('.cfi[data-k="'+k+'"]');n.focus();n.setSelectionRange(p,p)});
 function setC(k,v){flt.c[k]=v;render()}
 function row(x,i){const idx=S.days[cur].items.indexOf(x);const pv=prevOf(x.no,cur);
-const sd=S.days[cur].items.slice(0,i).filter(y=>y.no===x.no);
-const parts=[];if(x.no&&sd.length)parts.push('نسخة قبل كده في نفس اليوم');if(pv.length)parts.push('اتقدم قبل كده: '+pv.map(([d,it])=>fmtDay(d)+(it.dc==='acc'?' (مقبول)':it.dc==='rej'?' (مرفوض'+(it.rs?': '+esc(it.rs):'')+')':'')).join('، '));
-const note=parts.length?`<span class="dup">${parts.join(' · ')}</span>`:'';
+const parts=[];if(x.no&&S.days[cur].items.slice(0,idx).some(y=>y.no===x.no))parts.push('⚠ مكرر في نفس اليوم');
+for(const[d,it]of pv)parts.push('⚠ '+(it.dc?'تم مراجعته يوم '+fmtDay(d)+' وأخد حالة: '+(it.dc==='acc'?'قبول':'رفض'+(it.rs?' ('+esc(it.rs)+')':'')):'اتسجل يوم '+fmtDay(d)+' من غير قرار'));
+const note=parts.length?`<small class="dup">${parts.join('<br>')}</small>`:'';
 if(x.man){const f=(k,l)=>`<input type="text" value="${esc(x[k])}" placeholder="${l}" aria-label="${l}" oninput="setF(${idx},'${k}',this.value)">`;
-return`<tr class="${x.dc}" data-i="${idx}"><td>${i+1} <button class="red" title="مسح الخانة" aria-label="مسح الخانة" onclick="delRow(${idx})">✕</button></td><td style="min-width:230px">${f('no','رقم الطلب')}${note}</td>
+return`<tr class="${x.dc}" data-i="${idx}"><td>${i+1} <button class="red" title="مسح الطلب" aria-label="مسح الطلب" onclick="delRow(${idx})">✕</button></td><td style="min-width:230px">${f('no','رقم الطلب')}${note}</td>
 <td><div class="dec"><button class="acc ${x.dc==='acc'?'on':''}" onclick="setDc(${idx},'acc')">قبول</button><button class="rej ${x.dc==='rej'?'on':''}" onclick="setDc(${idx},'rej')">رفض</button></div></td>
 <td style="min-width:220px">${f('rs','سبب الرفض')}</td><td style="min-width:150px">${f('rv','اسم المراجع')}</td><td style="min-width:110px">${f('co','الشركة')}</td><td style="min-width:130px">${f('ty','النوع بعد الرفع')}</td><td style="min-width:130px">${f('st','حالة المراجعة')}</td><td style="min-width:130px">${f('inq','الاستعلام')}</td><td style="min-width:120px">${f('pd','تاريخ دفع الطلب')}</td></tr>`}
-return`<tr class="${x.dc}"><td>${i+1}</td><td class="no">${esc(x.no)}${note}</td>
+return`<tr class="${x.dc}"><td>${i+1} <button class="red" title="مسح الطلب" aria-label="مسح الطلب" onclick="delRow(${idx})">✕</button></td><td class="no">${esc(x.no)}${note}</td>
 <td><div class="dec"><button class="acc ${x.dc==='acc'?'on':''}" onclick="setDc(${idx},'acc')">قبول</button><button class="rej ${x.dc==='rej'?'on':''}" onclick="setDc(${idx},'rej')">رفض</button></div></td>
 <td style="min-width:220px"><input type="text" value="${esc(x.rs)}" placeholder="اكتب السبب" aria-label="سبب الرفض" oninput="setRs(${idx},this.value)"></td>
 <td class="rv">${esc(x.rv)}</td>
@@ -229,8 +237,10 @@ return`<tr class="${x.dc}"><td>${i+1}</td><td class="no">${esc(x.no)}${note}</td
 function setDc(i,v){const x=S.days[cur].items[i];x.dc=x.dc===v?'':v;save();render()}
 function addRow(){const items=S.days[cur].items;items.push({no:'',ty:'',co:'',st:'',pd:'',inq:'',rv:'',rs:'',dc:'',man:true});flt=newF();save();render();
 const t=document.querySelector('tr[data-i="'+(items.length-1)+'"]');if(t){t.scrollIntoView({block:'center'});t.querySelector('input').focus({preventScroll:true})}}
+function addSingle(){cur=today();if(!S.days[cur])S.days[cur]={items:[],files:0};addRow()}
 function setF(i,k,v){S.days[cur].items[i][k]=v;save()}
-function delRow(i){if(!confirm('تمسح الخانة دي؟'))return;S.days[cur].items.splice(i,1);save();render()}
+function delRow(i){const d=S.days[cur],x=d.items[i];if(!confirm('تمسح الطلب '+(x.no||'')+'؟'))return;(d.trash||(d.trash=[])).push(...d.items.splice(i,1));save();render()}
+function unDel(){const d=S.days[cur];if(!d.trash||!d.trash.length)return;d.items.push(d.trash.pop());save();render()}
 function setRs(i,v){S.days[cur].items[i].rs=v;save()}
 const UK='requests_v2_undo';
 function endDay(){if(!cur||!S.days[cur])return;const it=S.days[cur].items,rm=it.filter(x=>!x.dc&&!x.rs&&!x.man),keep=it.length-rm.length;if(!rm.length){toast('مفيش طلبات من غير قرار في اليوم ده');return}
@@ -282,7 +292,7 @@ const m=multi[x.no]||(multi[x.no]={co,times:[]});m.times.push([k,x.rs])}}
 const multis=Object.entries(multi).filter(([,m])=>m.times.length>1).sort((a,b)=>b[1].times.length-a[1].times.length);
 for(const m of multis){const c=cos[m[1].co];if(c)c.multi++}
 return{ks,cos,byType,detail,multis}}
-function reportUI(){const ks=Object.keys(S.days).sort();const M=document.getElementById('main');
+function reportUI(){document.getElementById('stats').innerHTML='';const ks=Object.keys(S.days).sort();const M=document.getElementById('main');
 if(!ks.length){toast('مفيش بيانات لسه. ارفع شيت الأول');return}
 if(!repFrom||!ks.includes(repFrom))repFrom=ks[0];
 if(!repTo||!ks.includes(repTo))repTo=ks[ks.length-1];
